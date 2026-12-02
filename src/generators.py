@@ -1,18 +1,26 @@
+import os
 from base64 import b64decode
 from io import BytesIO
+from typing import Dict, Tuple
+
 from PIL import Image
-from typing import Tuple
+from PIL.Image import Image as ImgType
+
+from .constants import ASSET_DIR
 
 def generate_dalle_art(
-    openai_client, description: str, img_file: str
+    openai_client,
+    description: str,
+    img_file: str,
+    hd: bool = False,
 ) -> Tuple[Image.Image, str]:
     """Generate an image using OpenAI's image generation API."""
 
     response = openai_client.images.generate(
-        model="gpt-image-2.5-flare",
+        model="gpt-image-2.6",
         prompt=description,
         size="1024x1024",
-        quality="medium",
+        quality="high" if hd else "medium",
         output_format="png",
         n=1,
     )
