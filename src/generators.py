@@ -1,33 +1,32 @@
-from typing import List, Dict, Tuple
-import os
-from PIL import Image
-from PIL.Image import Image as ImgType
 from base64 import b64decode
-from .constants import ASSET_DIR
 from io import BytesIO
-
+from PIL import Image
+from typing import Tuple
 
 def generate_dalle_art(
     openai_client, description: str, img_file: str
-) -> Tuple[ImgType, str]:
-    """Execute the Dalle-3 art generation API using the provided credentials and text prompt."""
-    # Query the image
+) -> Tuple[Image.Image, str]:
+    """Generate an image using OpenAI's image generation API."""
+
     response = openai_client.images.generate(
-        model="dall-e-3",
+        model="gpt-image-2.5-flare",
         prompt=description,
         size="1024x1024",
-        quality="standard",
-        response_format="b64_json",
+        quality="medium",
+        output_format="png",
         n=1,
     )
 
+    # GPT Image models return base64 image data by default
     imgbytes = b64decode(response.data[0].b64_json)
+
     with open(img_file, mode="wb") as png:
         png.write(imgbytes)
 
-    # Return the list of images
     img = Image.open(BytesIO(imgbytes))
-    revised_prompt = response.data[0].revised_prompt
+
+    # GPT Image models do not provide DALL-E's revised_prompt
+    revised_prompt = description
 
     return img, revised_prompt
 
