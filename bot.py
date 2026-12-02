@@ -1,7 +1,8 @@
 # %%
+import os
+import time
 from datetime import datetime, date, timedelta
 import json
-import os
 import shutil
 from typing import Tuple, List, Dict, Optional
 import discord
@@ -50,6 +51,10 @@ from src.rarity import (
 )
 from threading import Lock
 from PIL.Image import Image as ImgType
+
+# %% TIMEZONE
+os.environ['TZ'] = 'America/New_York'
+time.tzset()
 
 # %% Initialization
 # ============================================ #
