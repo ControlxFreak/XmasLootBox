@@ -17,7 +17,7 @@ def generate_dalle_art(
     """Generate an image using OpenAI's image generation API."""
 
     response = openai_client.images.generate(
-        model="gpt-image-2.6",
+        model="gpt-image-2.5-flare",
         prompt=description,
         size="1024x1024",
         quality="high" if hd else "medium",
