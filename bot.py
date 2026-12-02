@@ -447,18 +447,18 @@ async def create(ctx: Messageable, *, description: str):
     # ============================================ #
 
     description = description.strip()
-    hd = False
+    hd = True
 
-    if description.lower() == "-hd":
-        await ctx.send(
-            "Please provide an artwork description!\n"
-            "Example: !create -hd A dragon drinking coffee"
-        )
-        return
+    # if description.lower() == "-hd":
+    #     await ctx.send(
+    #         "Please provide an artwork description!\n"
+    #         "Example: !create -hd A dragon drinking coffee"
+    #     )
+    #     return
 
-    if description.lower().startswith("-hd "):
-        hd = True
-        description = description[4:].strip()
+    # if description.lower().startswith("-hd "):
+    #     hd = True
+    #     description = description[4:].strip()
 
     if not description:
         await ctx.send("Please provide an artwork description!")
