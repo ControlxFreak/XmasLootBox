@@ -1,7 +1,8 @@
 # %%
+import os
+import time
 from datetime import datetime, date, timedelta
 import json
-import os
 import shutil
 from typing import Tuple, List, Dict, Optional
 import discord
@@ -16,7 +17,7 @@ from discord.ext import commands
 from discord.abc import Messageable
 from dotenv import load_dotenv
 from src.constants import VALID_YEAR, OUT_DIR, START_WEEK
-from src.artists import add_frame
+from src.artists import add_frame, add_static_frame
 from src.msgs import (
     days_until_christmas,
     send_created_msg,
@@ -50,6 +51,10 @@ from src.rarity import (
 )
 from threading import Lock
 from PIL.Image import Image as ImgType
+
+# %% TIMEZONE
+os.environ['TZ'] = 'America/New_York'
+time.tzset()
 
 # %% Initialization
 # ============================================ #
@@ -246,6 +251,7 @@ async def _gift_util(
     rarity_label: str,
     description: str,
     metadata: Dict[str, str],
+    hd: bool = False,
 ):
     start = datetime.now()
 
@@ -276,34 +282,59 @@ async def _gift_util(
         revised_prompt = description
     else:
         # Generate the art using Dalle
-        image, revised_prompt = generate_dalle_art(openai_client, description, img_file)
+        image, revised_prompt = generate_dalle_art(
+            openai_client,
+            description,
+            img_file,
+            hd=hd,
+        )
 
         if image is None:
             _recover(ctx, username, rarity_label)
             await send_error(ctx, username)
             raise RuntimeError("Dalle Error")
 
-    # Sample the frame
+    # Sample the frame ONCE
     frame_name = sample_frame(rarity_label)
 
     # ============================================ #
     # NFT Generation
     # ============================================ #
-    # Add the frame to each image and then save them
-    # Spawn these in multiple threads since this can be done asynchronously and is slow
-    print("Adding frames to the NFTs...")
-    nft_img = add_frame(image, frame_name)
 
-    print("Saving the NFTs...")
+    # Always generate the animated GIF
+    print("Adding frames to the NFT...")
+    nft_img = add_frame(image.copy(), frame_name)
+
+    print("Saving the NFT GIF...")
     save_nft(nft_img, nft_file)
 
     # Save the metadata jsons
     print("Saving the NFTs...")
     save_metadata(metadata, data_file)
 
+    # Optionally generate a high-resolution static PNG
+    hd_file = None
+
+    if hd:
+        print("Generating high-resolution PNG...")
+
+        hd_file = os.path.join(
+            uniq_dir,
+            f"{datestr}_hd.png",
+        )
+
+        hd_img = add_static_frame(image.copy(), frame_name)
+        hd_img.save(hd_file, format="PNG")
+
     # Send a message to the new owner with images of their new NFTs!
     print("Complete!")
-    await send_success_msg(ctx, username, nft_file, revised_prompt)
+    await send_success_msg(
+        ctx,
+        username,
+        nft_file,
+        revised_prompt,
+        hd_preview=hd_file,
+    )
 
     stop = datetime.now()
     print("Elapsed Time: ", str(stop - start))
@@ -406,19 +437,37 @@ async def topElfPower(
     await _gift_util(ctx, username, rarity_label, description, metadata)
 
 
+
 @bot.command()
 async def create(ctx: Messageable, *, description: str):
-    """Create your own daily gift!
+    """Create your own daily gift!"""
 
-    Aide my elves and provide a prompt to create your daily gift!
-    Note that no attributes will be listed on OpenSea if you decide to use your own description.
+    # ============================================ #
+    # Parse command arguments
+    # ============================================ #
 
-    Args:
-        description (str): Description of your artwork.
-    """
+    description = description.strip()
+    hd = True
+
+    # if description.lower() == "-hd":
+    #     await ctx.send(
+    #         "Please provide an artwork description!\n"
+    #         "Example: !create -hd A dragon drinking coffee"
+    #     )
+    #     return
+
+    # if description.lower().startswith("-hd "):
+    #     hd = True
+    #     description = description[4:].strip()
+
+    if not description:
+        await ctx.send("Please provide an artwork description!")
+        return
+
     # ============================================ #
     # Verification
     # ============================================ #
+
     username = (ctx.message.author.name).lower()
     await verification(ctx, username)
 
@@ -446,7 +495,14 @@ async def create(ctx: Messageable, *, description: str):
     # Gift
     # ============================================ #
     # Use the gift util to construct the gifts and send the message
-    await _gift_util(ctx, username, rarity_label, description, metadata)
+    await _gift_util(
+        ctx,
+        username,
+        rarity_label,
+        description,
+        metadata,
+        hd=hd,
+    )
 
 
 @bot.command()
@@ -712,7 +768,7 @@ async def story(ctx):
             await send_story_util(ctx, title_string + f"\nMessage: {msg_idx+1}", story_string)
             msg_idx += 1
             story_string = ""
-    
+
     if msg_idx == 0:
         await send_story_util(ctx, title_string, story_string)
     else:

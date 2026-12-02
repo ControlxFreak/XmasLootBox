@@ -79,18 +79,62 @@ async def send_impish_msg(ctx):
     await ctx.channel.send(embed=embedVar, file=impish_file)
 
 
-async def send_success_msg(ctx, username, preview, revised_prompt):
-    """Send the success message."""
-    # Configure the message
-    embedVar = discord.Embed(
-        title=f"Your Gift is available, {username}!",
-        # description=f"Chatgpt Revised your prompt to: {revised_prompt}",
+
+async def send_success_msg(
+    ctx,
+    username,
+    preview,
+    revised_prompt,
+    hd_preview=None,
+):
+    """Send the generated gift images."""
+
+    # Prepare the animated GIF
+    gif_filename = "gift.gif"
+    gif_file = discord.File(
+        preview,
+        filename=gif_filename,
+    )
+
+    gif_embed = discord.Embed(
+        title="Animated Rarity Reveal",
         color=0x00FF00,
     )
-    prev_file = discord.File(preview, filename=preview)
-    embedVar.set_image(url=f"attachment://{preview}")
-    # Send the message to the channel
-    await ctx.channel.send(embed=embedVar, file=prev_file)
+    gif_embed.set_image(
+        url=f"attachment://{gif_filename}"
+    )
+
+    files = [gif_file]
+    embeds = [gif_embed]
+
+    # Add the HD image if requested
+    if hd_preview:
+        hd_filename = "gift_hd.png"
+
+        hd_file = discord.File(
+            hd_preview,
+            filename=hd_filename,
+        )
+
+        hd_embed = discord.Embed(
+            title=f"Your Gift is available, {username}!",
+            color=0x00FF00,
+        )
+
+        hd_embed.set_image(
+            url=f"attachment://{hd_filename}"
+        )
+
+        # Put the HD image first
+        files.insert(0, hd_file)
+        embeds.insert(0, hd_embed)
+
+    # Send both attachments in one Discord message
+    await ctx.channel.send(
+        embeds=embeds,
+        files=files,
+    )
+
 
 
 async def send_not_bayesbrew_msg(ctx):

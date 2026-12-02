@@ -8,6 +8,51 @@ from .constants import FRAME_DIR
 IMG_WIDTH, IMG_HEIGHT = 256, 256
 
 
+
+def add_static_frame(image: Image, frame_name: str) -> ImgType:
+    """Create a high-resolution static image using the first animated frame."""
+
+    # Preserve the original artwork resolution
+    width, height = image.size
+
+    # Scale the frame offset proportionally from the original 256px artwork
+    offset = round(get_frame_offset(frame_name) * width / IMG_WIDTH)
+
+    # Create the background and place the original artwork in the center
+    base_layer = Image.new(
+        mode="RGB",
+        size=(width + offset, height + offset),
+    )
+
+    base_layer.paste(
+        image.convert("RGB"),
+        (offset // 2, offset // 2),
+    )
+
+    # Common rarity has no frame
+    if frame_name is None:
+        return base_layer
+
+    # Load the corresponding rarity GIF
+    frame_path = os.path.join(FRAME_DIR, f"{frame_name}.gif")
+
+    with Image.open(frame_path) as frame_gif:
+
+        # add_frame() skips frame 0 and starts with frame 1.
+        # Use the same frame here so the PNG matches the GIF preview.
+        frame_gif.seek(1)
+
+        # Resize the overlay to match the high-resolution artwork
+        frame_img = frame_gif.convert("RGBA").resize(
+            base_layer.size,
+            Image.Resampling.LANCZOS,
+        )
+
+    # Composite the rarity frame over the artwork
+    base_layer.paste(frame_img, (0, 0), frame_img)
+
+    return base_layer
+
 def get_frame_offset(frame_name: str) -> int:
     """Get an offset padding based on the frame."""
     if frame_name in [None, "speedlines", "rain_of_gold", "astro"]:
